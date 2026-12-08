@@ -692,7 +692,7 @@ dependencies = [
 
 [[package]]
 name = "generic-ec"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "curve25519-dalek",
  "digest",
@@ -728,7 +728,7 @@ dependencies = [
 
 [[package]]
 name = "generic-ec-curves"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "criterion",
  "curve25519-dalek",
