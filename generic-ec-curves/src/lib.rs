@@ -30,6 +30,9 @@ pub use rust_crypto::Secp256r1;
 #[cfg(feature = "secp384r1")]
 pub use rust_crypto::Secp384r1;
 
+#[cfg(feature = "secp521r1")]
+pub use rust_crypto::Secp521r1;
+
 #[cfg(feature = "stark")]
 pub use rust_crypto::Stark;
 

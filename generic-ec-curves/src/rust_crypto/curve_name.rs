@@ -19,6 +19,11 @@ impl CurveName for p384::NistP384 {
     const CURVE_NAME: &'static str = "secp384r1";
 }
 
+#[cfg(feature = "secp521r1")]
+impl CurveName for p521::NistP521 {
+    const CURVE_NAME: &'static str = "secp521r1";
+}
+
 #[cfg(feature = "stark")]
 impl CurveName for stark_curve::StarkCurve {
     const CURVE_NAME: &'static str = "stark";

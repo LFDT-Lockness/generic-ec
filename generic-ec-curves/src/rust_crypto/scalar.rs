@@ -1,6 +1,6 @@
 use core::ops::Mul;
 
-use elliptic_curve::bigint::{ArrayEncoding, ByteArray, U256, U384, U512};
+use elliptic_curve::bigint::{ArrayEncoding, Encoding, U256, U384, U512, U576};
 use elliptic_curve::{Curve, CurveArithmetic, Field, Group, ScalarPrimitive};
 use generic_ec_core::{
     Additive, CurveGenerator, FromUniformBytes, IntegerEncoding, Invertible, Multiplicative, One,
@@ -119,6 +119,17 @@ impl FromUniformBytes for RustCryptoScalar<p384::NistP384> {
         BytesModOrder::from_be_bytes_mod_order(bytes)
     }
 }
+#[cfg(feature = "secp521r1")]
+impl FromUniformBytes for RustCryptoScalar<p521::NistP521> {
+    /// 98 bytes
+    ///
+    /// `L = ceil((ceil(log2(q)) + k) / 8) = ceil((521 + 256) / 8) = 98` bytes are enough to
+    /// guarantee the uniform distribution
+    type Bytes = [u8; 98];
+    fn from_uniform_bytes(bytes: &Self::Bytes) -> Self {
+        BytesModOrder::from_be_bytes_mod_order(bytes)
+    }
+}
 #[cfg(feature = "stark")]
 impl FromUniformBytes for RustCryptoScalar<stark_curve::StarkCurve> {
     /// 48 bytes
@@ -226,30 +237,28 @@ where
     E::Scalar: elliptic_curve::ops::Reduce<E::Uint>,
     Self: BytesModOrder,
 {
-    type Bytes = ByteArray<E::Uint>;
+    type Bytes = elliptic_curve::FieldBytes<E>;
 
     fn to_be_bytes(&self) -> Self::Bytes {
-        let scalar_core = ScalarPrimitive::<E>::from(&self.0);
-        let uint = scalar_core.as_uint();
-        uint.to_be_byte_array()
+        ScalarPrimitive::<E>::from(&self.0).to_bytes()
     }
 
     fn to_le_bytes(&self) -> Self::Bytes {
-        let scalar_core = ScalarPrimitive::<E>::from(&self.0);
-        let uint = scalar_core.as_uint();
-        uint.to_le_byte_array()
+        let mut bytes = self.to_be_bytes();
+        bytes.reverse();
+        bytes
     }
 
     fn from_be_bytes_exact(bytes: &Self::Bytes) -> Option<Self> {
-        let uint = E::Uint::from_be_byte_array(bytes.clone());
-        let scalar_core: Option<ScalarPrimitive<E>> = ScalarPrimitive::<E>::new(uint).into();
+        let scalar_core: Option<ScalarPrimitive<E>> =
+            ScalarPrimitive::<E>::from_bytes(bytes).into();
         Some(Self(E::Scalar::from(scalar_core?)))
     }
 
     fn from_le_bytes_exact(bytes: &Self::Bytes) -> Option<Self> {
-        let uint = E::Uint::from_le_byte_array(bytes.clone());
-        let scalar_core: Option<ScalarPrimitive<E>> = ScalarPrimitive::<E>::new(uint).into();
-        Some(Self(E::Scalar::from(scalar_core?)))
+        let mut bytes = bytes.clone();
+        bytes.reverse();
+        Self::from_be_bytes_exact(&bytes)
     }
 
     fn from_be_bytes_mod_order(bytes: &[u8]) -> Self {
@@ -308,6 +317,22 @@ where
     }
 }
 
+impl<E: CurveArithmetic + Curve> Reduce<72> for RustCryptoScalar<E>
+where
+    E::Scalar: elliptic_curve::ops::Reduce<U576>,
+{
+    fn from_be_array_mod_order(bytes: &[u8; 72]) -> Self {
+        Self(elliptic_curve::ops::Reduce::<U576>::reduce(
+            U576::from_be_bytes(*bytes),
+        ))
+    }
+    fn from_le_array_mod_order(bytes: &[u8; 72]) -> Self {
+        Self(elliptic_curve::ops::Reduce::<U576>::reduce(
+            U576::from_le_bytes(*bytes),
+        ))
+    }
+}
+
 /// Choice of algorithm for computing bytes mod curve order. Efficient algorithm
 /// is different for different curves.
 pub(super) trait BytesModOrder {
@@ -351,6 +376,21 @@ impl BytesModOrder for RustCryptoScalar<p384::NistP384> {
         crate::utils::scalar_from_le_bytes_mod_order_reducing::<_, 48>(
             bytes,
             &Self(p384::Scalar::ONE),
+        )
+    }
+}
+#[cfg(feature = "secp521r1")]
+impl BytesModOrder for RustCryptoScalar<p521::NistP521> {
+    fn from_be_bytes_mod_order(bytes: &[u8]) -> Self {
+        crate::utils::scalar_from_be_bytes_mod_order_reducing::<_, 72>(
+            bytes,
+            &Self(p521::Scalar::ONE),
+        )
+    }
+    fn from_le_bytes_mod_order(bytes: &[u8]) -> Self {
+        crate::utils::scalar_from_le_bytes_mod_order_reducing::<_, 72>(
+            bytes,
+            &Self(p521::Scalar::ONE),
         )
     }
 }
@@ -429,6 +469,8 @@ mod tests {
         mask_preserves_valid_scalars::<p256::NistP256>();
         #[cfg(feature = "secp384r1")]
         mask_preserves_valid_scalars::<p384::NistP384>();
+        #[cfg(feature = "secp521r1")]
+        mask_preserves_valid_scalars::<p521::NistP521>();
         #[cfg(feature = "stark")]
         mask_preserves_valid_scalars::<stark_curve::StarkCurve>();
     }

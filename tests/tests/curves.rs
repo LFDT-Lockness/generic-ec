@@ -268,6 +268,9 @@ mod tests {
     #[instantiate_tests(<Secp384r1>)]
     mod secp384r1 {}
 
+    #[instantiate_tests(<Secp521r1>)]
+    mod secp521r1 {}
+
     #[instantiate_tests(<Stark>)]
     mod stark {}
 
@@ -310,6 +313,9 @@ mod scalar_reduce {
     #[instantiate_tests(<generic_ec::curves::Secp384r1, 48>)]
     mod secp384r1_48 {}
 
+    #[instantiate_tests(<generic_ec::curves::Secp521r1, 72>)]
+    mod secp521r1_72 {}
+
     #[instantiate_tests(<generic_ec::curves::Stark, 32>)]
     mod stark_32 {}
 
@@ -322,7 +328,7 @@ mod scalar_reduce {
 #[generic_tests::define]
 mod coordinates {
     use generic_ec::coords::{HasAffineX, HasAffineXAndParity, HasAffineXY, HasAffineY};
-    use generic_ec::curves::{Secp256k1, Secp256r1, Secp384r1, Stark};
+    use generic_ec::curves::{Secp256k1, Secp256r1, Secp384r1, Secp521r1, Stark};
     use generic_ec::{Curve, Point, Scalar};
 
     use rand_dev::DevRng;
@@ -378,6 +384,9 @@ mod coordinates {
 
     #[instantiate_tests(<Secp384r1>)]
     mod secp384r1 {}
+
+    #[instantiate_tests(<Secp521r1>)]
+    mod secp521r1 {}
 
     #[instantiate_tests(<Stark>)]
     mod stark {}

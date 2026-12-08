@@ -322,6 +322,8 @@ mod tests {
     mod secp256r1 {}
     #[instantiate_tests(<crate::curves::Secp384r1>)]
     mod secp384r1 {}
+    #[instantiate_tests(<crate::curves::Secp521r1>)]
+    mod secp521r1 {}
     #[instantiate_tests(<crate::curves::Stark>)]
     mod stark {}
     #[instantiate_tests(<crate::curves::Ed25519>)]
