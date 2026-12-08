@@ -110,11 +110,11 @@ impl FromUniformBytes for RustCryptoScalar<p256::NistP256> {
 }
 #[cfg(feature = "secp384r1")]
 impl FromUniformBytes for RustCryptoScalar<p384::NistP384> {
-    /// 64 bytes
+    /// 72 bytes
     ///
-    /// `L = ceil((ceil(log2(q)) + k) / 8) = ceil((384 + 128) / 8) = 64` bytes are enough to
+    /// `L = ceil((ceil(log2(q)) + k) / 8) = ceil((384 + 192) / 8) = 72` bytes are enough to
     /// guarantee the uniform distribution
-    type Bytes = [u8; 64];
+    type Bytes = [u8; 72];
     fn from_uniform_bytes(bytes: &Self::Bytes) -> Self {
         BytesModOrder::from_be_bytes_mod_order(bytes)
     }
