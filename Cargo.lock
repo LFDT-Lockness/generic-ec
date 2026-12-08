@@ -754,6 +754,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "criterion",
+ "crypto-bigint",
  "digest",
  "generic-ec",
  "generic-ec-zkp",

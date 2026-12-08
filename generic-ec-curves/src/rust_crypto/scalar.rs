@@ -317,6 +317,12 @@ where
     }
 }
 
+/// Reduction of a 576-bit integer modulo the curve order.
+///
+/// Note: `p521::Scalar as Reduce<U576>` implementation seems to abuse a contract provided by
+/// fiat-crypto (it documents that it does not accept numbers `>= 2 * order`). However, this doesn't
+/// break the correctness of the program as of today. There are tests in `scalar_reduce` that should
+/// catch if fiat-crypto behavior changes in the way that breaks correctness.
 impl<E: CurveArithmetic + Curve> Reduce<72> for RustCryptoScalar<E>
 where
     E::Scalar: elliptic_curve::ops::Reduce<U576>,
