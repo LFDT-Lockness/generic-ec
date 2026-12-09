@@ -201,6 +201,23 @@ mod tests {
         _is_copy::<Point<E>>();
     }
 
+    /// We require that `Scalar::random_vartime` is efficient in regard to amount of bytes read from
+    /// the PRNG. It must read at most `2 * scalar_size` bytes on average, but we set the failure
+    /// boundary to `2.5 * scalar_size` to account for randomness noise.
+    #[test]
+    fn scalar_random_vartime_rejection_rate<E: Curve>() {
+        let mut rng = generic_ec_tests::CountingRng::new(DevRng::new());
+        let n = 1000;
+        for _ in 0..n {
+            let _ = Scalar::<E>::random_vartime(&mut rng);
+        }
+
+        let bytes_per_scalar = rng.bytes_read as f64 / n as f64;
+        let max_expected = 2.5 * Scalar::<E>::serialized_len() as f64;
+        eprintln!("bytes read per scalar: {bytes_per_scalar}, max expected: {max_expected}");
+        assert!(bytes_per_scalar <= max_expected);
+    }
+
     #[test]
     fn scalar_radix16<E: Curve>() {
         let mut rng = DevRng::new();
