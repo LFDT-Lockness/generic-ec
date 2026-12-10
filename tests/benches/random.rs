@@ -12,6 +12,7 @@ fn random(c: &mut criterion::Criterion) {
     random_for_curve::<curves::Secp256k1>(c, &mut rng, "secp256k1");
     random_for_curve::<curves::Secp256r1>(c, &mut rng, "secp256r1");
     random_for_curve::<curves::Secp384r1>(c, &mut rng, "secp384r1");
+    random_for_curve::<curves::Secp521r1>(c, &mut rng, "secp521r1");
     random_for_curve::<curves::Stark>(c, &mut rng, "stark");
     random_for_curve::<curves::Ed25519>(c, &mut rng, "ed25519");
 }
@@ -39,6 +40,7 @@ fn print_prng_bytes_read(rng: &mut impl RngCore) {
     measure_prng_bytes_read::<curves::Secp256k1>(&mut table, rng, "secp256k1", N);
     measure_prng_bytes_read::<curves::Secp256r1>(&mut table, rng, "secp256r1", N);
     measure_prng_bytes_read::<curves::Secp384r1>(&mut table, rng, "secp384r1", N);
+    measure_prng_bytes_read::<curves::Secp521r1>(&mut table, rng, "secp521r1", N);
     measure_prng_bytes_read::<curves::Stark>(&mut table, rng, "stark", N);
     measure_prng_bytes_read::<curves::Ed25519>(&mut table, rng, "ed25519", N);
 
