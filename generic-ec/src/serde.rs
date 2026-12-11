@@ -662,9 +662,9 @@ mod optional {
                 S: serde::Serializer,
             {
                 if serializer.is_human_readable() {
-                    // We only support serialization of byte arrays up to 128 bytes. It can be generalized when
+                    // We only support serialization of byte arrays up to 256 bytes. It can be generalized when
                     // Rust has better support of const generics
-                    let mut buf = [0u8; 256];
+                    let mut buf = [0u8; 256 * 2];
 
                     if source.as_ref().len() * 2 > buf.len() {
                         return Err(<S::Error as serde::ser::Error>::custom(

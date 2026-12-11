@@ -8,25 +8,29 @@ publish = false
 
 [dependencies]
 generic-ec = { path = "../generic-ec", default-features = false, features = ["all-curves", "serde"] }
-generic-ec-zkp = { path = "../generic-ec-zkp", default-features = false, features = ["serde", "udigest"] }
 
-plotters = "0.3"
 anyhow = "1"
-regex = "1.10"
+plotters = "0.3"
 tabled = { version = "0.15", default-features = false, features = ["std"] }
 
-digest.workspace = true
 serde = { workspace = true, features = ["derive"] }
-serde_with.workspace = true
-serde_test.workspace = true
 serde_json.workspace = true
-hex.workspace = true
+regex = "1.10"
+
+rand.workspace = true
+rand_dev.workspace = true
 
 [dev-dependencies]
+generic-ec-zkp = { path = "../generic-ec-zkp", default-features = false, features = ["serde", "udigest"] }
+
+digest.workspace = true
+serde_with.workspace = true
+serde_test.workspace = true
+hex.workspace = true
+
 generic-tests.workspace = true
-rand_dev.workspace = true
-rand.workspace = true
 sha2.workspace = true
+crypto-bigint = { version = "0.5", default-features = false }
 
 criterion = { workspace = true, features = ["html_reports"] }
 

@@ -421,6 +421,9 @@ mod tests {
     #[instantiate_tests(<generic_ec::curves::Secp384r1>)]
     mod secp384r1 {}
 
+    #[instantiate_tests(<generic_ec::curves::Secp521r1>)]
+    mod secp521r1 {}
+
     #[instantiate_tests(<generic_ec::curves::Stark>)]
     mod stark {}
 }

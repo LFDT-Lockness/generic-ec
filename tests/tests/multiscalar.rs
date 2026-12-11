@@ -3,7 +3,7 @@ mod tests {
     use core::iter;
 
     use generic_ec::{
-        curves::{Ed25519, Secp256k1, Secp256r1, Secp384r1, Stark},
+        curves::{Ed25519, Secp256k1, Secp256r1, Secp384r1, Secp521r1, Stark},
         multiscalar::{Dalek, MultiscalarMul, Naive, Straus},
         Curve, Point, Scalar,
     };
@@ -37,6 +37,8 @@ mod tests {
     mod secp256r1_straus {}
     #[instantiate_tests(<Secp384r1, Straus>)]
     mod secp384r1_straus {}
+    #[instantiate_tests(<Secp521r1, Straus>)]
+    mod secp521r1_straus {}
     #[instantiate_tests(<Stark, Straus>)]
     mod stark_straus {}
     #[instantiate_tests(<Ed25519, Straus>)]

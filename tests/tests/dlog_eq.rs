@@ -42,6 +42,8 @@ mod interactive {
     mod secp256r1 {}
     #[instantiate_tests(<generic_ec::curves::Secp384r1>)]
     mod secp384r1 {}
+    #[instantiate_tests(<generic_ec::curves::Secp521r1>)]
+    mod secp521r1 {}
     #[instantiate_tests(<generic_ec::curves::Stark>)]
     mod stark {}
     #[instantiate_tests(<generic_ec::curves::Ed25519>)]
@@ -86,8 +88,10 @@ mod non_interactive {
     mod secp256k1_sha256 {}
     #[instantiate_tests(<generic_ec::curves::Secp256r1, sha2::Sha256>)]
     mod secp256r1_sha256 {}
-    #[instantiate_tests(<generic_ec::curves::Secp384r1, sha2::Sha256>)]
-    mod secp384r1_sha256 {}
+    #[instantiate_tests(<generic_ec::curves::Secp384r1, sha2::Sha384>)]
+    mod secp384r1_sha384 {}
+    #[instantiate_tests(<generic_ec::curves::Secp521r1, sha2::Sha512>)]
+    mod secp521r1_sha512 {}
     #[instantiate_tests(<generic_ec::curves::Stark, sha2::Sha256>)]
     mod stark_sha256 {}
     #[instantiate_tests(<generic_ec::curves::Ed25519, sha2::Sha256>)]

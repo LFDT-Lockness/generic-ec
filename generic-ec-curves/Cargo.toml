@@ -1,6 +1,6 @@
 [package]
 name = "generic-ec-curves"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Elliptic curves for `generic-ec` crate"
@@ -19,6 +19,7 @@ elliptic-curve = { version = "0.13", default-features = false, features = ["sec1
 k256 = { version = "0.13", optional = true, default-features = false, features = ["hash2curve"] }
 p256 = { version = "0.13", optional = true, default-features = false, features = ["hash2curve"] }
 p384 = { version = "0.13", optional = true, default-features = false, features = ["hash2curve"] }
+p521 = { version = "0.13", optional = true, default-features = false, features = ["arithmetic"] }
 sha2 = { workspace = true, optional = true }
 stark-curve = { version = "0.1", default-features = false, optional = true }
 
@@ -41,6 +42,7 @@ rust-crypto = ["elliptic-curve"]
 secp256k1 = ["rust-crypto", "k256", "sha2"]
 secp256r1 = ["rust-crypto", "p256", "sha2"]
 secp384r1 = ["rust-crypto", "p384", "sha2"]
+secp521r1 = ["rust-crypto", "p521", "sha2"]
 stark = ["rust-crypto", "stark-curve", "sha2"]
 ed25519 = ["dep:curve25519", "dep:group"]
 

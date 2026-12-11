@@ -1,3 +1,22 @@
+## v0.5.3
+* Add secp521r1 curve [#99]
+* Update security parameters used for secp384r1 curve to be consistent with target 192-bit security
+  level [#99]
+
+  Note: this change is breaking in regard to secp384r1 scalar generation and hash to scalar, they
+  will produce different results on different minor versions of the library.
+  
+  No breaking changes in `generic-ec` API.
+  
+  There's a breaking change in `generic-ec-curves` API: `FromUniformBytes` implementation for
+  `RustCryptoScalar<p384::NistP384>` used to have `type Bytes = [u8; 64]`, which was increased to
+  `[u8; 72]`.
+  
+  Given the insignificant scale of breaking change in overall library, we prefered the security
+  parameters fix to be propagated through minor release.
+
+[#99]: https://github.com/LFDT-Lockness/generic-ec/pull/99
+
 ## v0.5.2
 * Fix `docs.rs` build [#95]
 
