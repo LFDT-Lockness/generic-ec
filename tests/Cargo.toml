@@ -7,6 +7,8 @@ publish = false
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
+generic-ec = { path = "../generic-ec", default-features = false, features = ["all-curves", "serde"] }
+
 anyhow = "1"
 plotters = "0.3"
 tabled = { version = "0.15", default-features = false, features = ["std"] }
@@ -14,12 +16,12 @@ tabled = { version = "0.15", default-features = false, features = ["std"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 regex = "1.10"
+
 rand.workspace = true
+rand_dev.workspace = true
 
 [dev-dependencies]
-generic-ec = { path = "../generic-ec", default-features = false, features = ["all-curves", "serde"] }
 generic-ec-zkp = { path = "../generic-ec-zkp", default-features = false, features = ["serde", "udigest"] }
-
 
 digest.workspace = true
 serde_with.workspace = true
@@ -27,7 +29,6 @@ serde_test.workspace = true
 hex.workspace = true
 
 generic-tests.workspace = true
-rand_dev.workspace = true
 sha2.workspace = true
 crypto-bigint = { version = "0.5", default-features = false }
 

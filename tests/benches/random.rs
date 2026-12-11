@@ -53,28 +53,3 @@ fn print_prng_bytes_read(rng: &mut impl RngCore) {
     );
 }
 
-fn measure_prng_bytes_read<E: Curve>(
-    table: &mut tabled::builder::Builder,
-    rng: &mut impl RngCore,
-    curve_name: &str,
-    n: u64,
-) {
-    let mut rng = generic_ec_tests::CountingRng::new(rng);
-
-    for _ in 0..n {
-        let _ = Scalar::<E>::random(&mut rng);
-    }
-    let const_time = rng.bytes_read as f64 / n as f64;
-
-    rng.reset();
-    for _ in 0..n {
-        let _ = Scalar::<E>::random_vartime(&mut rng);
-    }
-    let vartime = rng.bytes_read as f64 / n as f64;
-
-    table.push_record([
-        curve_name.to_string(),
-        format!("{const_time:.1}"),
-        format!("{vartime:.1}"),
-    ]);
-}
