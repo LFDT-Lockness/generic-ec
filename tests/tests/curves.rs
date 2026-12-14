@@ -276,6 +276,9 @@ mod tests {
 
     #[instantiate_tests(<Ed25519>)]
     mod ed25519 {}
+
+    #[instantiate_tests(<Ed448>)]
+    mod ed448 {}
 }
 
 #[generic_tests::define]
@@ -323,6 +326,11 @@ mod scalar_reduce {
     mod ed25519_32 {}
     #[instantiate_tests(<generic_ec::curves::Ed25519, 64>)]
     mod ed25519_64 {}
+
+    #[instantiate_tests(<generic_ec::curves::Ed448, 56>)]
+    mod ed448_56 {}
+    #[instantiate_tests(<generic_ec::curves::Ed448, 112>)]
+    mod ed448_112 {}
 }
 
 #[generic_tests::define]
@@ -437,6 +445,11 @@ mod scalar_reduce_edge_cases {
     mod ed25519_32 {}
     #[instantiate_tests(<generic_ec::curves::Ed25519, 64, crypto_bigint::U512>)]
     mod ed25519_64 {}
+
+    #[instantiate_tests(<generic_ec::curves::Ed448, 56, crypto_bigint::U448>)]
+    mod ed448_56 {}
+    #[instantiate_tests(<generic_ec::curves::Ed448, 112, crypto_bigint::U896>)]
+    mod ed448_112 {}
 }
 
 #[generic_tests::define]
@@ -504,6 +517,91 @@ mod coordinates {
 
     #[instantiate_tests(<Stark>)]
     mod stark {}
+}
+
+#[generic_tests::define]
+mod edwards_coordinates {
+    use generic_ec::coords::{
+        AlwaysHasAffineY, AlwaysHasAffineYAndSign, Coordinate, Coordinates, HasAffineX,
+        HasAffineXY, HasAffineY, Sign,
+    };
+    use generic_ec::curves::Ed448;
+    use generic_ec::{Curve, Point, Scalar};
+
+    use rand_dev::DevRng;
+
+    #[test]
+    fn point_exposes_y_and_sign<E: Curve>()
+    where
+        Point<E>: AlwaysHasAffineYAndSign<E> + HasAffineXY<E>,
+    {
+        let mut rng = DevRng::new();
+        let random_point = Point::<E>::generator() * Scalar::random(&mut rng);
+
+        let (sign, y) = random_point.y_and_sign();
+        assert_eq!(AlwaysHasAffineY::y(&random_point), y);
+        assert_eq!(HasAffineY::y(&random_point), Some(y.clone()));
+
+        let reassembled_point = Point::from_y_and_sign(sign, &y).unwrap();
+        assert_eq!(random_point, reassembled_point);
+
+        // Flipping the sign of `x` negates the point
+        let flipped_sign = match sign {
+            Sign::Negative => Sign::NonNegative,
+            Sign::NonNegative => Sign::Negative,
+        };
+        let negated_point = Point::from_y_and_sign(flipped_sign, &y).unwrap();
+        assert_eq!(-random_point, negated_point);
+    }
+
+    #[test]
+    fn point_exposes_x_and_y<E: Curve>()
+    where
+        Point<E>: HasAffineXY<E>,
+    {
+        let mut rng = DevRng::new();
+        let random_point = Point::<E>::generator() * Scalar::random(&mut rng);
+
+        let coords = random_point.coords().unwrap();
+        assert_eq!(random_point.x(), Some(coords.x.clone()));
+        assert_eq!(random_point.y(), Some(coords.y.clone()));
+
+        let reassembled_point = Point::from_coords(&coords).unwrap();
+        assert_eq!(random_point, reassembled_point);
+
+        // `x` and `y` of different points do not make a valid point
+        let another_point = Point::<E>::generator() * Scalar::random(&mut rng);
+        let mixed_coords = Coordinates {
+            x: another_point.x().unwrap(),
+            y: coords.y,
+        };
+        assert_eq!(Point::from_coords(&mixed_coords), None);
+    }
+
+    #[test]
+    fn identity_point_has_coords<E: Curve>()
+    where
+        Point<E>: HasAffineXY<E> + AlwaysHasAffineYAndSign<E>,
+    {
+        // Identity point of Edwards curve is `(0, 1)`
+        let identity = Point::<E>::zero();
+
+        let x = Coordinate::<E>::default();
+        let mut y = Coordinate::<E>::default();
+        *y.as_mut().last_mut().unwrap() = 1;
+
+        assert_eq!(identity.coords(), Some(Coordinates { x, y: y.clone() }));
+        assert_eq!(identity.y_and_sign(), (Sign::NonNegative, y.clone()));
+        assert_eq!(
+            Point::from_y_and_sign(Sign::NonNegative, &y),
+            Some(identity)
+        );
+        // `x = 0` is not negative
+        assert_eq!(Point::<E>::from_y_and_sign(Sign::Negative, &y), None);
+    }
+
+    #[instantiate_tests(<Ed448>)]
+    mod ed448 {}
 }
 
 fn naive_scalar_from_be_bytes_mod_order<E: generic_ec::Curve>(

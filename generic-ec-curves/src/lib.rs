@@ -13,11 +13,26 @@
 #[cfg(docsrs)]
 pub mod __docs;
 
-#[cfg(any(feature = "ed25519", feature = "rust-crypto"))]
+// Not every curve uses every helper in `utils`, so dead-code lints are only meaningful
+// when all curves are enabled (as in CI's all-features check). Silence them otherwise.
+#[cfg_attr(
+    not(all(
+        feature = "ed25519",
+        feature = "ed448",
+        feature = "secp256k1",
+        feature = "secp256r1",
+        feature = "secp384r1",
+        feature = "secp521r1",
+        feature = "stark",
+    )),
+    allow(dead_code)
+)]
 mod utils;
 
 #[cfg(feature = "ed25519")]
 pub mod ed25519;
+#[cfg(feature = "ed448")]
+pub mod ed448;
 #[cfg(feature = "rust-crypto")]
 pub mod rust_crypto;
 
@@ -38,3 +53,6 @@ pub use rust_crypto::Stark;
 
 #[cfg(feature = "ed25519")]
 pub use ed25519::Ed25519;
+
+#[cfg(feature = "ed448")]
+pub use ed448::Ed448;

@@ -231,6 +231,7 @@ mod tests {
     // Tests that the algorithms that take `bytes` mod curve order work on ed25519.
     // Note, that `generic-ec-tests` has more extensive tests. A smaller test here
     // is supposed to detect an issue earlier and more precisely if it ever arises.
+    #[cfg(feature = "ed25519")]
     #[test]
     fn works_on_ed25519() {
         let x = 0x11223344_u32;
@@ -253,6 +254,40 @@ mod tests {
         assert_eq!(
             expected,
             super::scalar_from_le_bytes_mod_order_reducing::<_, 32>(&x.to_le_bytes(), one).0
+        );
+    }
+
+    #[cfg(feature = "ed448")]
+    #[test]
+    fn works_on_ed448() {
+        use generic_ec_core::IntegerEncoding;
+
+        let x = 0x11223344_u32;
+        let one = &crate::ed448::Scalar::ONE;
+        // Backend scalar is not exposed, so we compare canonical little-endian encodings
+        let mut expected = [0u8; 56];
+        expected[..4].copy_from_slice(&x.to_le_bytes());
+
+        assert_eq!(
+            expected,
+            super::scalar_from_be_bytes_mod_order_reducing::<_, 56>(&x.to_be_bytes(), one)
+                .to_le_bytes()
+        );
+        assert_eq!(
+            expected,
+            super::scalar_from_be_bytes_mod_order_reducing::<_, 112>(&x.to_be_bytes(), one)
+                .to_le_bytes()
+        );
+
+        assert_eq!(
+            expected,
+            super::scalar_from_le_bytes_mod_order_reducing::<_, 56>(&x.to_le_bytes(), one)
+                .to_le_bytes()
+        );
+        assert_eq!(
+            expected,
+            super::scalar_from_le_bytes_mod_order_reducing::<_, 112>(&x.to_le_bytes(), one)
+                .to_le_bytes()
         );
     }
 }

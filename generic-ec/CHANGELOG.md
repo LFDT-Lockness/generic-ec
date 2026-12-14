@@ -1,3 +1,6 @@
+## v0.5.4
+* Add Ed448 curve
+
 ## v0.5.3
 * Add secp521r1 curve [#99]
 * Update security parameters used for secp384r1 curve to be consistent with target 192-bit security

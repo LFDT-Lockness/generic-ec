@@ -327,4 +327,6 @@ mod tests {
     mod stark {}
     #[instantiate_tests(<crate::curves::Ed25519>)]
     mod ed25519 {}
+    #[instantiate_tests(<crate::curves::Ed448>)]
+    mod ed448 {}
 }

@@ -19,6 +19,7 @@ fn multiscalar(c: &mut criterion::Criterion) {
     multiscalar_for_curve::<curves::Secp521r1>(c, &mut rng, "secp521r1");
     multiscalar_for_curve::<curves::Stark>(c, &mut rng, "stark");
     multiscalar_for_curve::<curves::Ed25519>(c, &mut rng, "ed25519");
+    multiscalar_for_curve::<curves::Ed448>(c, &mut rng, "ed448");
 
     multiscalar_for_curve_and_algo::<curves::Ed25519, multiscalar::Dalek>(
         c, &mut rng, "ed25519", "dalek",

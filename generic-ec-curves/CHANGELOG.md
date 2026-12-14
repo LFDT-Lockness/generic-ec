@@ -1,3 +1,6 @@
+## v0.3.2
+* Add Ed448 curve
+
 ## v0.3.1
 * Add secp521r1 curve [#99]
 * Improve efficiency of `random_vartime`, the method that uses rejection sampling to generate
