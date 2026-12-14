@@ -1,6 +1,6 @@
 [package]
 name = "generic-ec-curves"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Elliptic curves for `generic-ec` crate"
@@ -30,6 +30,13 @@ workspace = true
 features = ["group", "zeroize", "rand_core", "precomputed-tables"]
 optional = true
 
+# Note: `ed448-goldilocks` has no stable release that integrates with `elliptic-curve`,
+# so we pin a pre-release. API may change between pre-releases, hence the exact version.
+[dependencies.ed448-goldilocks]
+version = "=0.14.0-pre.15"
+default-features = false
+optional = true
+
 [dev-dependencies]
 rand.workspace = true
 rand_dev.workspace = true
@@ -45,6 +52,7 @@ secp384r1 = ["rust-crypto", "p384", "sha2"]
 secp521r1 = ["rust-crypto", "p521", "sha2"]
 stark = ["rust-crypto", "stark-curve", "sha2"]
 ed25519 = ["dep:curve25519", "dep:group"]
+ed448 = ["dep:ed448-goldilocks"]
 
 [package.metadata.docs.rs]
 all-features = true

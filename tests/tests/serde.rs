@@ -426,4 +426,7 @@ mod tests {
 
     #[instantiate_tests(<generic_ec::curves::Stark>)]
     mod stark {}
+
+    #[instantiate_tests(<generic_ec::curves::Ed448>)]
+    mod ed448 {}
 }

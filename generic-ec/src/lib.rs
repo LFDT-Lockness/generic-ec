@@ -77,6 +77,7 @@
 //! | secp521r1    | `curve-secp521r1`  | [RustCrypto/p521] |
 //! | stark-curve  | `curve-stark`      | [Dfns/stark]      |
 //! | Ed25519      | `curve-ed25519`    | [curve25519-dalek]|
+//! | Ed448        | `curve-ed448`      | [ed448-goldilocks]|
 //!
 //! [RustCrypto/k256]: https://github.com/RustCrypto/elliptic-curves/tree/master/k256
 //! [RustCrypto/p256]: https://github.com/RustCrypto/elliptic-curves/tree/master/p256
@@ -84,6 +85,7 @@
 //! [RustCrypto/p521]: https://github.com/RustCrypto/elliptic-curves/tree/master/p521
 //! [Dfns/stark]: https://github.com/LFDT-Lockness/stark-curve/
 //! [curve25519-dalek]: https://docs.rs/curve25519-dalek/
+//! [ed448-goldilocks]: https://docs.rs/ed448-goldilocks/
 //!
 //! In order to use one of the supported curves, you need to turn on corresponding feature. E.g. if you want
 //! to use secp256k1 curve, add this to Cargo.toml:
@@ -280,6 +282,9 @@ pub mod curves {
     #[cfg(feature = "curve-ed25519")]
     #[cfg_attr(docsrs, doc(cfg(feature = "curve-ed25519")))]
     pub use generic_ec_curves::Ed25519;
+    #[cfg(feature = "curve-ed448")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "curve-ed448")))]
+    pub use generic_ec_curves::Ed448;
     #[cfg(feature = "curve-secp256k1")]
     #[cfg_attr(docsrs, doc(cfg(feature = "curve-secp256k1")))]
     pub use generic_ec_curves::Secp256k1;
@@ -378,5 +383,7 @@ pub mod curves {
         stark: Stark,
         #[cfg(feature = "curve-ed25519")]
         ed25519: Ed25519,
+        #[cfg(feature = "curve-ed448")]
+        ed448: Ed448,
     }
 }

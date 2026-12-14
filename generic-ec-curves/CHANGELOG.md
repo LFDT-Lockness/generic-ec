@@ -1,3 +1,8 @@
+## v0.3.2
+* Add Ed448 curve [#100]
+
+[#100]: https://github.com/LFDT-Lockness/generic-ec/pull/100
+
 ## v0.3.1
 * Add secp521r1 curve [#99]
 * Improve efficiency of `random_vartime`, the method that uses rejection sampling to generate

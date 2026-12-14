@@ -12,6 +12,7 @@ fn main() {
     for_curve::<generic_ec::curves::Secp521r1>(&mut table, &mut rng, "secp521r1", N);
     for_curve::<generic_ec::curves::Stark>(&mut table, &mut rng, "stark", N);
     for_curve::<generic_ec::curves::Ed25519>(&mut table, &mut rng, "ed25519", N);
+    for_curve::<generic_ec::curves::Ed448>(&mut table, &mut rng, "ed448", N);
 
     println!("Average amount of bytes read from PRNG per scalar (over {N} samples)");
     println!(
