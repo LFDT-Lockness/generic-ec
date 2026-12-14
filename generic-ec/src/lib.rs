@@ -74,12 +74,14 @@
 //! | secp256k1    | `curve-secp256k1`  | [RustCrypto/k256] |
 //! | secp256r1    | `curve-secp256r1`  | [RustCrypto/p256] |
 //! | secp384r1    | `curve-secp384r1`  | [RustCrypto/p384] |
+//! | secp521r1    | `curve-secp521r1`  | [RustCrypto/p521] |
 //! | stark-curve  | `curve-stark`      | [Dfns/stark]      |
 //! | Ed25519      | `curve-ed25519`    | [curve25519-dalek]|
 //!
 //! [RustCrypto/k256]: https://github.com/RustCrypto/elliptic-curves/tree/master/k256
 //! [RustCrypto/p256]: https://github.com/RustCrypto/elliptic-curves/tree/master/p256
 //! [RustCrypto/p384]: https://github.com/RustCrypto/elliptic-curves/tree/master/p384
+//! [RustCrypto/p521]: https://github.com/RustCrypto/elliptic-curves/tree/master/p521
 //! [Dfns/stark]: https://github.com/LFDT-Lockness/stark-curve/
 //! [curve25519-dalek]: https://docs.rs/curve25519-dalek/
 //!
@@ -287,6 +289,9 @@ pub mod curves {
     #[cfg(feature = "curve-secp384r1")]
     #[cfg_attr(docsrs, doc(cfg(feature = "curve-secp384r1")))]
     pub use generic_ec_curves::Secp384r1;
+    #[cfg(feature = "curve-secp521r1")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "curve-secp521r1")))]
+    pub use generic_ec_curves::Secp521r1;
     #[cfg(feature = "curve-stark")]
     #[cfg_attr(docsrs, doc(cfg(feature = "curve-stark")))]
     pub use generic_ec_curves::Stark;
@@ -367,6 +372,8 @@ pub mod curves {
         secp256r1: Secp256r1,
         #[cfg(feature = "curve-secp384r1")]
         secp384r1: Secp384r1,
+        #[cfg(feature = "curve-secp521r1")]
+        secp521r1: Secp521r1,
         #[cfg(feature = "curve-stark")]
         stark: Stark,
         #[cfg(feature = "curve-ed25519")]

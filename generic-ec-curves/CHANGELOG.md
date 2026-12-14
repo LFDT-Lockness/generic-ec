@@ -1,3 +1,27 @@
+## v0.3.1
+* Add secp521r1 curve [#99]
+* Improve efficiency of `random_vartime`, the method that uses rejection sampling to generate
+  a random a scalar, for stark curve. Probability of rejection on that curve was \~31/32, which
+  required to read 1000+ bytes on average from the source of randomness to generate one random
+  scalar. Probability of rejection was reduced to \~1/2, so now we read 64 bytes on average from the
+  PRNG. [#99]
+* Update security parameters used for secp384r1 curve to be consistent with target 192-bit security
+  level [#99]
+
+  Note: this change is breaking in regard to secp384r1 scalar generation and hash to scalar, they
+  will produce different results on different minor versions of the library.
+  
+  No breaking changes in `generic-ec` API.
+  
+  There's a breaking change in `generic-ec-curves` API: `FromUniformBytes` implementation for
+  `RustCryptoScalar<p384::NistP384>` used to have `type Bytes = [u8; 64]`, which was increased to
+  `[u8; 72]`.
+  
+  Given the insignificant scale of breaking change in overall library, we prefered the security
+  parameters fix to be propagated through minor release.
+
+[#99]: https://github.com/LFDT-Lockness/generic-ec/pull/99
+
 ## v0.3.0
 * Add secp384r1 curve [#59]
 * Update `generic-ec-core` to v0.3 [#55]

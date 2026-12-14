@@ -201,6 +201,23 @@ mod tests {
         _is_copy::<Point<E>>();
     }
 
+    /// We require that `Scalar::random_vartime` is efficient in regard to amount of bytes read from
+    /// the PRNG. It must read at most `2 * scalar_size` bytes on average, but we set the failure
+    /// boundary to `2.5 * scalar_size` to account for randomness noise.
+    #[test]
+    fn scalar_random_vartime_rejection_rate<E: Curve>() {
+        let mut rng = generic_ec_tests::CountingRng::new(DevRng::new());
+        let n = 1000;
+        for _ in 0..n {
+            let _ = Scalar::<E>::random_vartime(&mut rng);
+        }
+
+        let bytes_per_scalar = rng.bytes_read as f64 / n as f64;
+        let max_expected = 2.5 * Scalar::<E>::serialized_len() as f64;
+        eprintln!("bytes read per scalar: {bytes_per_scalar}, max expected: {max_expected}");
+        assert!(bytes_per_scalar <= max_expected);
+    }
+
     #[test]
     fn scalar_radix16<E: Curve>() {
         let mut rng = DevRng::new();
@@ -251,6 +268,9 @@ mod tests {
     #[instantiate_tests(<Secp384r1>)]
     mod secp384r1 {}
 
+    #[instantiate_tests(<Secp521r1>)]
+    mod secp521r1 {}
+
     #[instantiate_tests(<Stark>)]
     mod stark {}
 
@@ -293,6 +313,9 @@ mod scalar_reduce {
     #[instantiate_tests(<generic_ec::curves::Secp384r1, 48>)]
     mod secp384r1_48 {}
 
+    #[instantiate_tests(<generic_ec::curves::Secp521r1, 72>)]
+    mod secp521r1_72 {}
+
     #[instantiate_tests(<generic_ec::curves::Stark, 32>)]
     mod stark_32 {}
 
@@ -303,9 +326,123 @@ mod scalar_reduce {
 }
 
 #[generic_tests::define]
+mod scalar_reduce_edge_cases {
+    use crypto_bigint::{Encoding, Integer};
+    use generic_ec::{traits::Reduce, Curve, Scalar};
+
+    /// Checks reduction of deterministic edge-case inputs: zero, one, max value,
+    /// and values around (multiples of) the curve order. Unlike `scalar_reduce::reduce`,
+    /// expected values here are known a priori and don't rely on any arithmetic oracle.
+    ///
+    /// Some curves (e.g. secp521r1) delegate reduction of wide integers to the
+    /// underlying library whose documented contract doesn't cover inputs `>= 2n`;
+    /// this test guards against a regression there.
+    ///
+    /// `U` is an unsigned integer type of `N` bytes used to construct inputs.
+    #[test]
+    fn reduce_edge_cases<E: Curve, const N: usize, U>()
+    where
+        Scalar<E>: Reduce<N>,
+        U: Integer + Encoding<Repr = [u8; N]>,
+    {
+        let one = Scalar::<E>::one();
+        let minus_one = -one;
+
+        // order - 1 as N-byte integer
+        let n_minus_1 = {
+            let s = minus_one.to_be_bytes();
+            assert!(s.len() <= N, "scalar doesn't fit into N bytes");
+            let mut padded = [0u8; N];
+            padded[N - s.len()..].copy_from_slice(s.as_ref());
+            U::from_be_bytes(padded)
+        };
+        let order = Option::from(n_minus_1.checked_add(&U::ONE)).expect("order fits into N bytes");
+
+        let check = |value: U, expected: Scalar<E>, what: &str| {
+            assert_eq!(
+                Scalar::<E>::from_be_array_mod_order(&value.to_be_bytes()),
+                expected,
+                "be: {what}"
+            );
+            assert_eq!(
+                Scalar::<E>::from_le_array_mod_order(&value.to_le_bytes()),
+                expected,
+                "le: {what}"
+            );
+        };
+
+        check(U::ZERO, Scalar::zero(), "0");
+        check(U::ONE, one, "1");
+        check(n_minus_1, minus_one, "n - 1");
+        check(order, Scalar::zero(), "n");
+        check(order.checked_add(&U::ONE).unwrap(), one, "n + 1");
+
+        // k * n * 256^shift (+ r) for various k and shifts, including values >= 2n
+        // and values occupying all N bytes
+        let shifts = 0..N;
+        let multipliers = [1u64, 2, 3, 7, 0xff];
+        for (shift, k) in shifts.flat_map(|s| multipliers.map(|k| (s, k))) {
+            let kn: Option<U> = Option::from(order.checked_mul(&U::from(k)))
+                .and_then(|kn: U| Option::from(kn.checked_mul(&(U::ONE << (8 * shift)))));
+            let Some(kn) = kn else {
+                continue; // doesn't fit into N bytes
+            };
+            check(kn, Scalar::zero(), &format!("{k} * n * 256^{shift}"));
+            if let Some(kn_plus_1) = Option::<U>::from(kn.checked_add(&U::ONE)) {
+                check(kn_plus_1, one, &format!("{k} * n * 256^{shift} + 1"));
+            }
+            if let Some(kn_plus_42) = Option::<U>::from(kn.checked_add(&U::from(42))) {
+                check(
+                    kn_plus_42,
+                    Scalar::from(42),
+                    &format!("{k} * n * 256^{shift} + 42"),
+                );
+            }
+        }
+
+        // max value and value with only the top bit set, compared to a naive fold
+        // (which uses only scalar add/mul)
+        let max = U::MAX;
+        check(
+            max,
+            super::naive_scalar_from_be_bytes_mod_order::<E>(&max.to_be_bytes()),
+            "2^(8N) - 1",
+        );
+        let top_bit = U::ONE << (U::BITS - 1);
+        check(
+            top_bit,
+            super::naive_scalar_from_be_bytes_mod_order::<E>(&top_bit.to_be_bytes()),
+            "2^(8N - 1)",
+        );
+    }
+
+    #[instantiate_tests(<generic_ec::curves::Secp256k1, 32, crypto_bigint::U256>)]
+    mod secp256k1_32 {}
+    #[instantiate_tests(<generic_ec::curves::Secp256k1, 64, crypto_bigint::U512>)]
+    mod secp256k1_64 {}
+
+    #[instantiate_tests(<generic_ec::curves::Secp256r1, 32, crypto_bigint::U256>)]
+    mod secp256r1_32 {}
+
+    #[instantiate_tests(<generic_ec::curves::Secp384r1, 48, crypto_bigint::U384>)]
+    mod secp384r1_48 {}
+
+    #[instantiate_tests(<generic_ec::curves::Secp521r1, 72, crypto_bigint::U576>)]
+    mod secp521r1_72 {}
+
+    #[instantiate_tests(<generic_ec::curves::Stark, 32, crypto_bigint::U256>)]
+    mod stark_32 {}
+
+    #[instantiate_tests(<generic_ec::curves::Ed25519, 32, crypto_bigint::U256>)]
+    mod ed25519_32 {}
+    #[instantiate_tests(<generic_ec::curves::Ed25519, 64, crypto_bigint::U512>)]
+    mod ed25519_64 {}
+}
+
+#[generic_tests::define]
 mod coordinates {
     use generic_ec::coords::{HasAffineX, HasAffineXAndParity, HasAffineXY, HasAffineY};
-    use generic_ec::curves::{Secp256k1, Secp256r1, Secp384r1, Stark};
+    use generic_ec::curves::{Secp256k1, Secp256r1, Secp384r1, Secp521r1, Stark};
     use generic_ec::{Curve, Point, Scalar};
 
     use rand_dev::DevRng;
@@ -361,6 +498,9 @@ mod coordinates {
 
     #[instantiate_tests(<Secp384r1>)]
     mod secp384r1 {}
+
+    #[instantiate_tests(<Secp521r1>)]
+    mod secp521r1 {}
 
     #[instantiate_tests(<Stark>)]
     mod stark {}

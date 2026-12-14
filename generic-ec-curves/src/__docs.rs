@@ -17,7 +17,7 @@
 /// to be installed. Then you can run benchmarks via:
 ///
 /// ```text
-/// cargo criterion --message-format json --bench curves > ./perf/curves/results.json
+/// cargo criterion --all-features --message-format json --bench curves > ./perf/curves/results.json
 /// ```
 ///
 /// Then you can rebuild the table above:

@@ -185,8 +185,10 @@ impl<E: Curve> NafMatrix<E> {
     /// Adds a scalar into matrix
     fn add_scalar(&mut self, scalar: &Scalar<E>) {
         let scalar_bytes = scalar.to_le_bytes();
-        let mut x_u64 = vec![0u64; scalar_bytes.len() / 8 + 1];
-        read_le_u64_into(&scalar_bytes, &mut x_u64[0..scalar_bytes.len() / 8]);
+        // Amount of `u64` that can fit the entire scalar
+        let scalar_u64_len = scalar_bytes.len().div_ceil(8);
+        let mut x_u64 = vec![0u64; scalar_u64_len + 1];
+        read_le_u64_into(&scalar_bytes, &mut x_u64[0..scalar_u64_len]);
 
         let offset = self.matrix.len();
         debug_assert!(
@@ -246,21 +248,18 @@ impl<E: Curve> NafMatrix<E> {
 /// Read one or more u64s stored as little endian bytes.
 ///
 /// ## Panics
-/// Panics if `src.len() != 8 * dst.len()`.
+/// Panics if `src.len().div_ceil(8) != dst.len()`.
 fn read_le_u64_into(src: &[u8], dst: &mut [u64]) {
     assert!(
-        src.len() == 8 * dst.len(),
+        src.len().div_ceil(8) == dst.len(),
         "src.len() = {}, dst.len() = {}",
         src.len(),
         dst.len()
     );
     for (bytes, val) in src.chunks(8).zip(dst.iter_mut()) {
-        *val = u64::from_le_bytes(
-            #[allow(clippy::expect_used)]
-            bytes
-                .try_into()
-                .expect("Incorrect src length, should be 8 * dst.len()"),
-        );
+        let mut buf = [0u8; 8];
+        buf[..bytes.len()].copy_from_slice(bytes);
+        *val = u64::from_le_bytes(buf);
     }
 }
 
@@ -322,6 +321,8 @@ mod tests {
     mod secp256r1 {}
     #[instantiate_tests(<crate::curves::Secp384r1>)]
     mod secp384r1 {}
+    #[instantiate_tests(<crate::curves::Secp521r1>)]
+    mod secp521r1 {}
     #[instantiate_tests(<crate::curves::Stark>)]
     mod stark {}
     #[instantiate_tests(<crate::curves::Ed25519>)]

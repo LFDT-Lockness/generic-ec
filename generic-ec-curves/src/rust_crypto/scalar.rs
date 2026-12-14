@@ -1,6 +1,6 @@
 use core::ops::Mul;
 
-use elliptic_curve::bigint::{ArrayEncoding, ByteArray, U256, U384, U512};
+use elliptic_curve::bigint::{ArrayEncoding, Encoding, U256, U384, U512, U576};
 use elliptic_curve::{Curve, CurveArithmetic, Field, Group, ScalarPrimitive};
 use generic_ec_core::{
     Additive, CurveGenerator, FromUniformBytes, IntegerEncoding, Invertible, Multiplicative, One,
@@ -110,11 +110,22 @@ impl FromUniformBytes for RustCryptoScalar<p256::NistP256> {
 }
 #[cfg(feature = "secp384r1")]
 impl FromUniformBytes for RustCryptoScalar<p384::NistP384> {
-    /// 64 bytes
+    /// 72 bytes
     ///
-    /// `L = ceil((ceil(log2(q)) + k) / 8) = ceil((384 + 128) / 8) = 64` bytes are enough to
+    /// `L = ceil((ceil(log2(q)) + k) / 8) = ceil((384 + 192) / 8) = 72` bytes are enough to
     /// guarantee the uniform distribution
-    type Bytes = [u8; 64];
+    type Bytes = [u8; 72];
+    fn from_uniform_bytes(bytes: &Self::Bytes) -> Self {
+        BytesModOrder::from_be_bytes_mod_order(bytes)
+    }
+}
+#[cfg(feature = "secp521r1")]
+impl FromUniformBytes for RustCryptoScalar<p521::NistP521> {
+    /// 98 bytes
+    ///
+    /// `L = ceil((ceil(log2(q)) + k) / 8) = ceil((521 + 256) / 8) = 98` bytes are enough to
+    /// guarantee the uniform distribution
+    type Bytes = [u8; 98];
     fn from_uniform_bytes(bytes: &Self::Bytes) -> Self {
         BytesModOrder::from_be_bytes_mod_order(bytes)
     }
@@ -138,11 +149,27 @@ impl<E: CurveArithmetic> SamplableVartime for RustCryptoScalar<E> {
         let mut bytes: <E::Scalar as PrimeField>::Repr = Default::default();
         loop {
             rng.fill_bytes(bytes.as_mut());
+            // Clear bits above the bit length of the order, so that the sampled integer
+            // is below `2^NUM_BITS < 2n`, i.e. the rejection probability is below 1/2.
+            // Without that, for curves whose order is much smaller than `2^(8 * len)`
+            // (e.g. secp521r1 with 66-byte repr and 521-bit order) most samples are rejected.
+            clear_leading_bits(bytes.as_mut(), <E::Scalar as PrimeField>::NUM_BITS);
 
             if let Some(scalar) = <E::Scalar as PrimeField>::from_repr_vartime(bytes.clone()) {
                 break Self(scalar);
             }
         }
+    }
+}
+
+/// Clears all bits of big-endian integer `bytes` except for the `num_bits` least significant bits
+fn clear_leading_bits(bytes: &mut [u8], num_bits: u32) {
+    let bits = 8 * bytes.len() as u32;
+    let excess = bits.saturating_sub(num_bits);
+    let (full_bytes, partial_bits) = ((excess / 8) as usize, excess % 8);
+    bytes[..full_bytes].fill(0);
+    if let Some(byte) = bytes.get_mut(full_bytes) {
+        *byte &= 0xff >> partial_bits;
     }
 }
 
@@ -210,30 +237,28 @@ where
     E::Scalar: elliptic_curve::ops::Reduce<E::Uint>,
     Self: BytesModOrder,
 {
-    type Bytes = ByteArray<E::Uint>;
+    type Bytes = elliptic_curve::FieldBytes<E>;
 
     fn to_be_bytes(&self) -> Self::Bytes {
-        let scalar_core = ScalarPrimitive::<E>::from(&self.0);
-        let uint = scalar_core.as_uint();
-        uint.to_be_byte_array()
+        ScalarPrimitive::<E>::from(&self.0).to_bytes()
     }
 
     fn to_le_bytes(&self) -> Self::Bytes {
-        let scalar_core = ScalarPrimitive::<E>::from(&self.0);
-        let uint = scalar_core.as_uint();
-        uint.to_le_byte_array()
+        let mut bytes = self.to_be_bytes();
+        bytes.reverse();
+        bytes
     }
 
     fn from_be_bytes_exact(bytes: &Self::Bytes) -> Option<Self> {
-        let uint = E::Uint::from_be_byte_array(bytes.clone());
-        let scalar_core: Option<ScalarPrimitive<E>> = ScalarPrimitive::<E>::new(uint).into();
+        let scalar_core: Option<ScalarPrimitive<E>> =
+            ScalarPrimitive::<E>::from_bytes(bytes).into();
         Some(Self(E::Scalar::from(scalar_core?)))
     }
 
     fn from_le_bytes_exact(bytes: &Self::Bytes) -> Option<Self> {
-        let uint = E::Uint::from_le_byte_array(bytes.clone());
-        let scalar_core: Option<ScalarPrimitive<E>> = ScalarPrimitive::<E>::new(uint).into();
-        Some(Self(E::Scalar::from(scalar_core?)))
+        let mut bytes = bytes.clone();
+        bytes.reverse();
+        Self::from_be_bytes_exact(&bytes)
     }
 
     fn from_be_bytes_mod_order(bytes: &[u8]) -> Self {
@@ -292,6 +317,28 @@ where
     }
 }
 
+/// Reduction of a 576-bit integer modulo the curve order.
+///
+/// Note: `p521::Scalar as Reduce<U576>` implementation seems to abuse a contract provided by
+/// fiat-crypto (it documents that it does not accept numbers `>= 2 * order`). However, this doesn't
+/// break the correctness of the program as of today. There are tests in `scalar_reduce` that should
+/// catch if fiat-crypto behavior changes in the way that breaks correctness.
+impl<E: CurveArithmetic + Curve> Reduce<72> for RustCryptoScalar<E>
+where
+    E::Scalar: elliptic_curve::ops::Reduce<U576>,
+{
+    fn from_be_array_mod_order(bytes: &[u8; 72]) -> Self {
+        Self(elliptic_curve::ops::Reduce::<U576>::reduce(
+            U576::from_be_bytes(*bytes),
+        ))
+    }
+    fn from_le_array_mod_order(bytes: &[u8; 72]) -> Self {
+        Self(elliptic_curve::ops::Reduce::<U576>::reduce(
+            U576::from_le_bytes(*bytes),
+        ))
+    }
+}
+
 /// Choice of algorithm for computing bytes mod curve order. Efficient algorithm
 /// is different for different curves.
 pub(super) trait BytesModOrder {
@@ -338,6 +385,21 @@ impl BytesModOrder for RustCryptoScalar<p384::NistP384> {
         )
     }
 }
+#[cfg(feature = "secp521r1")]
+impl BytesModOrder for RustCryptoScalar<p521::NistP521> {
+    fn from_be_bytes_mod_order(bytes: &[u8]) -> Self {
+        crate::utils::scalar_from_be_bytes_mod_order_reducing::<_, 72>(
+            bytes,
+            &Self(p521::Scalar::ONE),
+        )
+    }
+    fn from_le_bytes_mod_order(bytes: &[u8]) -> Self {
+        crate::utils::scalar_from_le_bytes_mod_order_reducing::<_, 72>(
+            bytes,
+            &Self(p521::Scalar::ONE),
+        )
+    }
+}
 #[cfg(feature = "stark")]
 impl BytesModOrder for RustCryptoScalar<stark_curve::StarkCurve> {
     fn from_be_bytes_mod_order(bytes: &[u8]) -> Self {
@@ -351,5 +413,71 @@ impl BytesModOrder for RustCryptoScalar<stark_curve::StarkCurve> {
             bytes,
             &Self(stark_curve::Scalar::ONE),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::clear_leading_bits;
+
+    #[test]
+    fn clear_leading_bits_works() {
+        let mut bytes = [0xff; 4];
+        clear_leading_bits(&mut bytes, 32);
+        assert_eq!(bytes, [0xff; 4]);
+
+        let mut bytes = [0xff; 4];
+        clear_leading_bits(&mut bytes, 29);
+        assert_eq!(bytes, [0x1f, 0xff, 0xff, 0xff]);
+
+        let mut bytes = [0xff; 4];
+        clear_leading_bits(&mut bytes, 24);
+        assert_eq!(bytes, [0x00, 0xff, 0xff, 0xff]);
+
+        let mut bytes = [0xff; 4];
+        clear_leading_bits(&mut bytes, 13);
+        assert_eq!(bytes, [0x00, 0x00, 0x1f, 0xff]);
+
+        let mut bytes = [0xff; 4];
+        clear_leading_bits(&mut bytes, 0);
+        assert_eq!(bytes, [0; 4]);
+
+        // `num_bits` larger than the integer: nothing is cleared
+        let mut bytes = [0xff; 4];
+        clear_leading_bits(&mut bytes, 40);
+        assert_eq!(bytes, [0xff; 4]);
+    }
+
+    /// Checks that masking applied in `random_vartime` never modifies a valid scalar,
+    /// i.e. it only clears bits above the curve order (which also implies that `Repr`
+    /// is big-endian, as the function assumes)
+    fn mask_preserves_valid_scalars<E: elliptic_curve::CurveArithmetic>() {
+        use elliptic_curve::{Field, PrimeField};
+
+        let minus_one = -E::Scalar::ONE;
+        let repr = minus_one.to_repr();
+        let mut masked = repr.clone();
+        clear_leading_bits(masked.as_mut(), E::Scalar::NUM_BITS);
+        assert_eq!(masked.as_ref(), repr.as_ref());
+
+        // and the bit right below the order bit length is set in `-1` (order is
+        // at least `2^(NUM_BITS - 1)`), i.e. the mask isn't too loose
+        let excess = 8 * repr.as_ref().len() as u32 - E::Scalar::NUM_BITS;
+        let (full_bytes, partial_bits) = ((excess / 8) as usize, excess % 8);
+        assert_eq!(repr.as_ref()[full_bytes] >> (7 - partial_bits), 1u8);
+    }
+
+    #[test]
+    fn mask_preserves_valid_scalars_all_curves() {
+        #[cfg(feature = "secp256k1")]
+        mask_preserves_valid_scalars::<k256::Secp256k1>();
+        #[cfg(feature = "secp256r1")]
+        mask_preserves_valid_scalars::<p256::NistP256>();
+        #[cfg(feature = "secp384r1")]
+        mask_preserves_valid_scalars::<p384::NistP384>();
+        #[cfg(feature = "secp521r1")]
+        mask_preserves_valid_scalars::<p521::NistP521>();
+        #[cfg(feature = "stark")]
+        mask_preserves_valid_scalars::<stark_curve::StarkCurve>();
     }
 }
