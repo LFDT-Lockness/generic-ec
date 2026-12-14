@@ -1,5 +1,7 @@
 ## v0.5.4
-* Add Ed448 curve
+* Add Ed448 curve [#100]
+
+[#100]: https://github.com/LFDT-Lockness/generic-ec/pull/100
 
 ## v0.5.3
 * Add secp521r1 curve [#99]
